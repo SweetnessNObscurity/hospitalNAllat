@@ -1,0 +1,54 @@
+# @name login
+POST http://localhost:3000/login
+Content-Type: application/json
+
+{"name": "admin", "password": "secret123"}
+
+###
+
+# без токена → 401 missing bearer token
+POST http://localhost:3000/departments
+Content-Type: application/json
+
+{"name": "Без токена", "phone": "000"}
+
+###
+
+# с токеном → 201 {"id": ...}
+POST http://localhost:3000/departments
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{"name": "Терапия", "phone": "101"}
+
+###
+
+# список → массив отделений (GET открыт без токена)
+GET http://localhost:3000/departments
+
+###
+
+# врач в отделение 1 → 201
+POST http://localhost:3000/doctors
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{"department_id": 1, "fio": "Иванов_Иван", "speciality": "терапевт", "category": "высшая", "phone": "201"}
+
+###
+
+# врач в отделение-призрак → 400 "department 999 not found"
+POST http://localhost:3000/doctors
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{"department_id": 999, "fio": "Призрак", "speciality": "-", "category": "-", "phone": "-"}
+
+###
+
+# протухший/фейковый токен → 401 invalid or expired token
+POST http://localhost:3000/departments
+Content-Type: application/json
+Authorization: Bearer fake
+
+{"name": "Фейк", "phone": "000"}

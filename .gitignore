@@ -1,0 +1,7 @@
+bin/
+logs/
+*.db
+*.db-journal
+*.exe
+.idea/
+.vscode/

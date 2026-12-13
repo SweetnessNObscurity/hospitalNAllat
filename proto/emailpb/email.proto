@@ -1,0 +1,17 @@
+syntax = "proto3";
+package email;
+option go_package = "hospital/proto/emailpb";
+
+message SendEmailRequest {
+  string to = 1;
+  string subject = 2;
+  string body = 3;
+}
+message SendEmailResponse {
+  int64 history_id = 1;
+  bool  delivered = 2;
+}
+
+service EmailService {
+  rpc SendEmail(SendEmailRequest) returns (SendEmailResponse);
+}

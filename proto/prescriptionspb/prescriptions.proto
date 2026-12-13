@@ -1,0 +1,44 @@
+syntax = "proto3";
+package prescriptions;
+option go_package = "hospital/proto/prescriptionspb";
+
+message Prescription {
+  int64  id = 1;
+  int64  appointment_id = 2;
+  int64  medication_id = 3;
+  int64  medcard_id = 4;
+  string dosage = 5;
+  string scheme = 6;
+  string course_duration = 7;
+}
+message CreateRequest {
+  int64  appointment_id = 1;
+  int64  medication_id = 2;
+  int64  medcard_id = 3;
+  string dosage = 4;
+  string scheme = 5;
+  string course_duration = 6;
+}
+message CreateResponse { int64 id = 1; }
+message GetRequest     { int64 id = 1; }
+message GetAllRequest  {}
+message GetAllResponse { repeated Prescription items = 1; }
+message UpdateRequest {
+  int64  id = 1;
+  int64  appointment_id = 2;
+  int64  medication_id = 3;
+  int64  medcard_id = 4;
+  string dosage = 5;
+  string scheme = 6;
+  string course_duration = 7;
+}
+message DeleteRequest { int64 id = 1; }
+message Empty {}
+
+service PrescriptionsService {
+  rpc Create(CreateRequest) returns (CreateResponse);
+  rpc Get(GetRequest) returns (Prescription);
+  rpc GetAll(GetAllRequest) returns (GetAllResponse);
+  rpc Update(UpdateRequest) returns (Empty);
+  rpc Delete(DeleteRequest) returns (Empty);
+}

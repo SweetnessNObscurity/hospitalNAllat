@@ -1,0 +1,38 @@
+syntax = "proto3";
+package wards;
+option go_package = "hospital/proto/wardspb";
+
+message Ward {
+  int64  id = 1;
+  int64  department_id = 2;
+  string room_number = 3;
+  int64  capacity = 4;
+  string type = 5;
+}
+message CreateRequest {
+  int64  department_id = 1;
+  string room_number = 2;
+  int64  capacity = 3;
+  string type = 4;
+}
+message CreateResponse { int64 id = 1; }
+message GetRequest     { int64 id = 1; }
+message GetAllRequest  {}
+message GetAllResponse { repeated Ward items = 1; }
+message UpdateRequest {
+  int64  id = 1;
+  int64  department_id = 2;
+  string room_number = 3;
+  int64  capacity = 4;
+  string type = 5;
+}
+message DeleteRequest { int64 id = 1; }
+message Empty {}
+
+service WardsService {
+  rpc Create(CreateRequest) returns (CreateResponse);
+  rpc Get(GetRequest) returns (Ward);
+  rpc GetAll(GetAllRequest) returns (GetAllResponse);
+  rpc Update(UpdateRequest) returns (Empty);
+  rpc Delete(DeleteRequest) returns (Empty);
+}

@@ -1,0 +1,28 @@
+syntax = "proto3";
+package auth;
+option go_package = "hospital/proto/authpb";
+
+message RegisterRequest {
+  string name = 1;
+  string password = 2;
+}
+message RegisterResponse { int64 user_id = 1; }
+
+message LoginRequest {
+  string name = 1;
+  string password = 2;
+}
+message LoginResponse { string token = 1; }
+
+message ValidateTokenRequest { string token = 1; }
+message ValidateTokenResponse {
+  bool   valid = 1;
+  int64  user_id = 2;
+  string name = 3;
+}
+
+service AuthService {
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+}

@@ -1,0 +1,38 @@
+syntax = "proto3";
+package medications;
+option go_package = "hospital/proto/medicationspb";
+
+message Medication {
+  int64  id = 1;
+  string name = 2;
+  string type = 3;
+  string active_ingredient = 4;
+  string contraindications = 5;
+}
+message CreateRequest {
+  string name = 1;
+  string type = 2;
+  string active_ingredient = 3;
+  string contraindications = 4;
+}
+message CreateResponse { int64 id = 1; }
+message GetRequest     { int64 id = 1; }
+message GetAllRequest  {}
+message GetAllResponse { repeated Medication items = 1; }
+message UpdateRequest {
+  int64  id = 1;
+  string name = 2;
+  string type = 3;
+  string active_ingredient = 4;
+  string contraindications = 5;
+}
+message DeleteRequest { int64 id = 1; }
+message Empty {}
+
+service MedicationsService {
+  rpc Create(CreateRequest) returns (CreateResponse);
+  rpc Get(GetRequest) returns (Medication);
+  rpc GetAll(GetAllRequest) returns (GetAllResponse);
+  rpc Update(UpdateRequest) returns (Empty);
+  rpc Delete(DeleteRequest) returns (Empty);
+}

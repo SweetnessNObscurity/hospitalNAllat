@@ -1,0 +1,25 @@
+syntax = "proto3";
+package departments;
+option go_package = "hospital/proto/departmentspb";
+
+message Department {
+  int64  id    = 1;
+  string name  = 2;
+  string phone = 3;
+}
+message CreateRequest  { string name = 1; string phone = 2; }
+message CreateResponse { int64 id = 1; }
+message GetRequest     { int64 id = 1; }
+message GetAllRequest  {}
+message GetAllResponse { repeated Department items = 1; }
+message UpdateRequest  { int64 id = 1; string name = 2; string phone = 3; }
+message DeleteRequest  { int64 id = 1; }
+message Empty {}
+
+service DepartmentsService {
+  rpc Create(CreateRequest) returns (CreateResponse);
+  rpc Get(GetRequest) returns (Department);
+  rpc GetAll(GetAllRequest) returns (GetAllResponse);
+  rpc Update(UpdateRequest) returns (Empty);
+  rpc Delete(DeleteRequest) returns (Empty);
+}
