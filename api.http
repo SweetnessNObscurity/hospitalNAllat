@@ -1,4 +1,8 @@
-# @name login
+### ============================================
+### СЦЕНАРИЙ 1: АДМИНИСТРАТОР — ведение структуры больницы
+### ============================================
+
+# @name admin_login
 POST http://localhost:3000/login
 Content-Type: application/json
 
@@ -6,7 +10,197 @@ Content-Type: application/json
 
 ###
 
-# без токена → 401 missing bearer token
+# Создание отделения
+# @name create_dept
+POST http://localhost:3000/departments
+Content-Type: application/json
+Authorization: Bearer {{admin_login.response.body.$.token}}
+
+{"name": "Терапия", "phone": "101"}
+
+###
+
+# Создание второго отделения
+POST http://localhost:3000/departments
+Content-Type: application/json
+Authorization: Bearer {{admin_login.response.body.$.token}}
+
+{"name": "Хирургия", "phone": "102"}
+
+###
+
+# Создание врача в отделение 1
+# @name create_doctor
+POST http://localhost:3000/doctors
+Content-Type: application/json
+Authorization: Bearer {{admin_login.response.body.$.token}}
+
+{"department_id": 1, "fio": "Иванов_Иван_Иванович", "speciality": "терапевт", "category": "высшая", "phone": "201"}
+
+###
+
+# Создание палаты в отделение 1
+# @name create_ward
+POST http://localhost:3000/wards
+Content-Type: application/json
+Authorization: Bearer {{admin_login.response.body.$.token}}
+
+{"department_id": 1, "room_number": "101", "capacity": 4, "type": "общая"}
+
+###
+
+# Список всех отделений (GET без токена)
+GET http://localhost:3000/departments
+
+###
+
+### ============================================
+### СЦЕНАРИЙ 2: РЕГИСТРАТОР — приём пациента и размещение
+### ============================================
+
+# @name registrar_login
+POST http://localhost:3000/login
+Content-Type: application/json
+
+{"name": "admin", "password": "secret123"}
+
+###
+
+# Создание пациента в палату 1
+# @name create_patient
+POST http://localhost:3000/patients
+Content-Type: application/json
+Authorization: Bearer {{registrar_login.response.body.$.token}}
+
+{"ward_id": 1, "fio": "Петров_Пётр_Петрович", "date_of_birth": "1990-05-05", "gender": "м", "phone": "301", "email": "petrov@example.com"}
+
+###
+
+# Создание медкарты для пациента 1
+# @name create_medcard
+POST http://localhost:3000/medcards
+Content-Type: application/json
+Authorization: Bearer {{registrar_login.response.body.$.token}}
+
+{"patient_id": 1, "creation_date": "2026-12-14", "blood_type": "A(II)", "chronic_illness": "нет", "allergy": "пенициллин"}
+
+###
+
+# Получение пациента (проверка)
+GET http://localhost:3000/patients/1
+
+###
+
+### ============================================
+### СЦЕНАРИЙ 3: ВРАЧ — ведение приёма и истории болезни
+### ============================================
+
+# @name doctor_login
+POST http://localhost:3000/login
+Content-Type: application/json
+
+{"name": "admin", "password": "secret123"}
+
+###
+
+# Создание приёма: пациент 1 + врач 1
+# @name create_appointment
+POST http://localhost:3000/appointments
+Content-Type: application/json
+Authorization: Bearer {{doctor_login.response.body.$.token}}
+
+{"patient_id": 1, "doctor_id": 1, "appointment_date": "2026-12-20", "complaints": "кашель", "diagnose": "бронхит"}
+
+###
+
+# Создание лекарства (справочник)
+# @name create_medication
+POST http://localhost:3000/medications
+Content-Type: application/json
+Authorization: Bearer {{doctor_login.response.body.$.token}}
+
+{"name": "Анальгин", "type": "анальгетик", "active_ingredient": "метамизол", "contraindications": "аллергия"}
+
+###
+
+# Создание назначения: приём 1 + лекарство 1 + медкарта 1
+# @name create_prescription
+POST http://localhost:3000/prescriptions
+Content-Type: application/json
+Authorization: Bearer {{doctor_login.response.body.$.token}}
+
+{"appointment_id": 1, "medication_id": 1, "medcard_id": 1, "dosage": "1т_3р/день", "scheme": "после_еды", "course_duration": "7_дней"}
+
+###
+
+# Полная информация о назначении (JOIN 4 таблиц)
+GET http://localhost:3000/prescriptions/1/full
+
+###
+
+### ============================================
+### СЦЕНАРИЙ 4: ЗАВЕДУЮЩИЙ — отчётность и контроль
+### ============================================
+
+# @name manager_login
+POST http://localhost:3000/login
+Content-Type: application/json
+
+{"name": "admin", "password": "secret123"}
+
+###
+
+# Отчёт по занятости палат (агрегация Wards + Patients)
+GET http://localhost:3000/reports/wards-occupancy
+
+###
+
+# Список всех врачей
+GET http://localhost:3000/doctors
+
+###
+
+# Список всех пациентов
+GET http://localhost:3000/patients
+
+###
+
+### ============================================
+### СЦЕНАРИЙ 5: ПРОВИЗОР — справочник лекарств и проверка назначений
+### ============================================
+
+# @name pharmacist_login
+POST http://localhost:3000/login
+Content-Type: application/json
+
+{"name": "admin", "password": "secret123"}
+
+###
+
+# Получение полного назначения (для проверки противопоказаний)
+GET http://localhost:3000/prescriptions/1/full
+
+###
+
+# Список всех лекарств (справочник)
+GET http://localhost:3000/medications
+
+###
+
+# Обновление лекарства (добавить противопоказания)
+PUT http://localhost:3000/medications/1
+Content-Type: application/json
+Authorization: Bearer {{pharmacist_login.response.body.$.token}}
+
+{"id": 1, "name": "Анальгин", "type": "анальгетик", "active_ingredient": "метамизол", "contraindications": "аллергия, беременность"}
+
+###
+
+### ============================================
+### ПРОВЕРКА БЕЗОПАСНОСТИ
+### ============================================
+
+# Попытка создания без токена → 401
 POST http://localhost:3000/departments
 Content-Type: application/json
 
@@ -14,41 +208,18 @@ Content-Type: application/json
 
 ###
 
-# с токеном → 201 {"id": ...}
-POST http://localhost:3000/departments
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{"name": "Терапия", "phone": "101"}
-
-###
-
-# список → массив отделений (GET открыт без токена)
-GET http://localhost:3000/departments
-
-###
-
-# врач в отделение 1 → 201
-POST http://localhost:3000/doctors
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{"department_id": 1, "fio": "Иванов_Иван", "speciality": "терапевт", "category": "высшая", "phone": "201"}
-
-###
-
-# врач в отделение-призрак → 400 "department 999 not found"
-POST http://localhost:3000/doctors
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.token}}
-
-{"department_id": 999, "fio": "Призрак", "speciality": "-", "category": "-", "phone": "-"}
-
-###
-
-# протухший/фейковый токен → 401 invalid or expired token
+# Попытка с фейковым токеном → 401
 POST http://localhost:3000/departments
 Content-Type: application/json
 Authorization: Bearer fake
 
 {"name": "Фейк", "phone": "000"}
+
+###
+
+# Попытка создать врача в несуществующее отделение → 400
+POST http://localhost:3000/doctors
+Content-Type: application/json
+Authorization: Bearer {{admin_login.response.body.$.token}}
+
+{"department_id": 999, "fio": "Призрак", "speciality": "-", "category": "-", "phone": "-"}

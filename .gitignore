@@ -1,7 +1,13 @@
-bin/
-logs/
 *.db
 *.db-journal
-*.exe
+
+bin/
+logs/
+
+MailHog.exe
+
 .idea/
 .vscode/
+
+Thumbs.db
+.DS_Store

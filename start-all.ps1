@@ -1,0 +1,1 @@
+foreach ($s in $svcs) { Start-Process "bin/$s.exe" -RedirectStandardOutput "logs/$s.log" -RedirectStandardError "logs/$s.err.log" -NoNewWindow }                                                        

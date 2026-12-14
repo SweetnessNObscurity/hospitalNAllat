@@ -12,8 +12,8 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 
-	authpb "hospital/proto/authpb"
 	apppb "hospital/proto/appointmentspb"
+	authpb "hospital/proto/authpb"
 	deppb "hospital/proto/departmentspb"
 	docpb "hospital/proto/doctorspb"
 	cardpb "hospital/proto/medcardspb"
@@ -43,7 +43,6 @@ func clientConn(addr string) *grpc.ClientConn {
 	return conn
 }
 
-// Перевод gRPC-кодов в HTTP-статусы — единственное место, где клиент видит HTTP.
 func httpErr(c fiber.Ctx, err error) error {
 	msg := err.Error()
 	switch status.Code(err) {
@@ -71,7 +70,6 @@ func paramID(c fiber.Ctx) (int64, error) {
 	return int64(id), err
 }
 
-// Страж: токен обязателен на всех изменяющих операциях.
 func (g *Gateway) requireToken() fiber.Handler {
 	return func(c fiber.Ctx) error {
 		token, ok := strings.CutPrefix(c.Get("Authorization"), "Bearer ")
@@ -92,7 +90,7 @@ func (g *Gateway) requireToken() fiber.Handler {
 }
 
 func (g *Gateway) routes(app *fiber.App) {
-	// --- Auth: прокси регистрации и логина ---
+	// --- Auth ---
 	app.Post("/register", func(c fiber.Ctx) error {
 		var req authpb.RegisterRequest
 		if err := c.Bind().Body(&req); err != nil {
@@ -562,6 +560,64 @@ func (g *Gateway) routes(app *fiber.App) {
 			return httpErr(c, err)
 		}
 		return c.SendStatus(204)
+	})
+
+	// --- НОВЫЕ СОСТАВНЫЕ ЭНДПОИНТЫ ---
+
+	// 1. Полная информация о назначении (JOIN 4 таблиц)
+	app.Get("/prescriptions/:id/full", func(c fiber.Ctx) error {
+		id, err := paramID(c)
+		if err != nil {
+			return badRequest(c, err)
+		}
+		// Получаем само назначение
+		presc, err := g.pres.Get(context.Background(), &prespb.GetRequest{Id: id})
+		if err != nil {
+			return httpErr(c, err)
+		}
+		// Собираем связанные данные (если чего-то нет — возвращаем null, но не ошибку, т.к. это отчёт)
+		appItem, _ := g.app.Get(context.Background(), &apppb.GetRequest{Id: presc.AppointmentId})
+		medItem, _ := g.med.Get(context.Background(), &medpb.GetRequest{Id: presc.MedicationId})
+		cardItem, _ := g.card.Get(context.Background(), &cardpb.GetRequest{Id: presc.MedcardId})
+
+		return c.JSON(fiber.Map{
+			"prescription": presc,
+			"appointment":  appItem,
+			"medication":   medItem,
+			"medcard":      cardItem,
+		})
+	})
+
+	// 2. Отчёт по занятости палат (Агрегация Wards + Patients)
+	app.Get("/reports/wards-occupancy", func(c fiber.Ctx) error {
+		wardsResp, err := g.ward.GetAll(context.Background(), &wardpb.GetAllRequest{})
+		if err != nil {
+			return httpErr(c, err)
+		}
+		patientsResp, err := g.pat.GetAll(context.Background(), &patpb.GetAllRequest{})
+		if err != nil {
+			return httpErr(c, err)
+		}
+
+		// Считаем пациентов по каждой палате
+		counts := make(map[int64]int)
+		for _, p := range patientsResp.Items {
+			counts[p.WardId]++
+		}
+
+		// Формируем ответ
+		var result []fiber.Map
+		for _, w := range wardsResp.Items {
+			occupied := counts[w.Id]
+			result = append(result, fiber.Map{
+				"ward_id":  w.Id,
+				"room":     w.RoomNumber,
+				"capacity": w.Capacity,
+				"occupied": occupied,
+				"free":     w.Capacity - int64(occupied),
+			})
+		}
+		return c.JSON(result)
 	})
 }
 
